@@ -26,6 +26,7 @@ jobs:
         run: |
           test ! -L index.html
           test "$(git hash-object index.html)" = "34dc29fee2d8e4f96980b3b0df9ca460d36a9449"
+          grep -Fq '<meta name="robots" content="noindex, nofollow, nosnippet, noimageindex">' index.html
           mkdir _site
           cp index.html _site/index.html
       - uses: actions/configure-pages@v5
