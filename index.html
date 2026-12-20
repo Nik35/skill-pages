@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Agent Collab | Interactive walkthrough</title>
+<style>    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--background,#0b1120);
+      color: var(--foreground,#e2e8f0);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .surface-card {
+      background: var(--card,#131b2e);
+      border: 1px solid var(--card-border,#25324c);
+      border-radius: 14px;
+    }
+    .surface-sub {
+      background: var(--content,#0f172a);
+      border: 1px solid var(--border,#25324c);
+      border-radius: 10px;
+    }
+    .muted { color: var(--muted-foreground,#94a3b8); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.3;
+      white-space: nowrap;
+      border: 1px solid var(--border,#334155);
+      background: var(--content,#0f172a);
+      color: var(--foreground,#e2e8f0);
+    }
+    .pill-gov { background: rgba(167,139,250,0.16); border-color: rgba(167,139,250,0.5); color: #c4b5fd; }
+    .pill-ok { background: rgba(34,197,94,0.15); border-color: rgba(34,197,94,0.48); color: #86efac; }
+    .pill-warn { background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.48); color: #fcd34d; }
+    .pill-err { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.52); color: #fca5a5; }
+    .pill-info { background: rgba(56,189,248,0.15); border-color: rgba(56,189,248,0.48); color: #7dd3fc; }
+    .pill-sync { background: rgba(20,184,166,0.16); border-color: rgba(20,184,166,0.5); color: #5eead4; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border,#334155);
+      background: var(--content,#0f172a);
+      color: var(--foreground,#e2e8f0);
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+    .btn:hover { border-color: var(--primary,#38bdf8); background: rgba(56,189,248,0.12); }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--primary,#0284c7);
+      border-color: var(--primary,#38bdf8);
+      color: var(--primary-foreground,#ffffff);
+    }
+    .btn-primary:hover { filter: brightness(1.08); background: var(--primary,#0284c7); }
+    .scenario-btn, .actor-btn {
+      padding: 6px 12px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      border: 1px solid var(--border,#2c3c5a);
+      background: var(--content,#0f172a);
+      color: var(--muted-foreground,#cbd5e1);
+      transition: all 0.15s ease;
+    }
+    .scenario-btn:hover, .actor-btn:hover { border-color: #38bdf8; color: var(--foreground,#f8fafc); }
+    .scenario-btn.active-gov, .actor-btn.active-manager { background: rgba(167,139,250,0.24); border-color: #a78bfa; color: var(--foreground,#ffffff); }
+    .scenario-btn.active-normal, .actor-btn.active-orchestrator, .actor-btn.active-all { background: rgba(56,189,248,0.22); border-color: #38bdf8; color: var(--foreground,#ffffff); }
+    .scenario-btn.active-sync { background: rgba(20,184,166,0.22); border-color: #14b8a6; color: var(--foreground,#ffffff); }
+    .scenario-btn.active-block { background: rgba(239,68,68,0.22); border-color: #ef4444; color: var(--foreground,#ffffff); }
+    .actor-btn.active-antigravity, .actor-btn.active-claude-code { background: rgba(34,197,94,0.22); border-color: #22c55e; color: var(--foreground,#ffffff); }
+    .tab-btn {
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      color: var(--muted-foreground,#94a3b8);
+      white-space: nowrap;
+      background: transparent;
+      border-top: 0; border-left: 0; border-right: 0;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--foreground,#f8fafc); }
+    .tab-btn.active {
+      color: var(--primary,#38bdf8);
+      border-bottom-color: var(--primary,#38bdf8);
+    }
+    .filter-chip {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border,#2c3c5a);
+      background: var(--content,#0f172a);
+      color: var(--muted-foreground,#94a3b8);
+      white-space: nowrap;
+    }
+    .filter-chip.active {
+      background: rgba(56,189,248,0.2);
+      border-color: #38bdf8;
+      color: var(--foreground,#f8fafc);
+    }
+    .svg-node { cursor: pointer; transition: filter 0.2s ease; }
+    .svg-node .node-box { transition: stroke 0.2s ease, stroke-width 0.2s ease; }
+    .svg-node.is-active .node-box { stroke-width: 3 !important; }
+    .svg-node.is-active { filter: url(#glow-active); }
+    .svg-node.is-block .node-box { stroke: #ef4444 !important; stroke-width: 3 !important; }
+    .svg-node.is-block { filter: url(#glow-block); }
+    .flow-path {
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 0.2s ease, stroke-width 0.2s ease, opacity 0.2s ease;
+    }
+    .flow-path.is-dim { opacity: 0.24; }
+    .flow-path.is-lit { opacity: 1; stroke-width: 3.4; }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.28); opacity: 0.7; }
+    }
+    .live-dot {
+      display: inline-block;
+      width: 8px; height: 8px; border-radius: 9999px;
+      background: #22c55e;
+      animation: pulseDot 1.8s infinite;
+    }
+    @keyframes dashMove {
+      to { stroke-dashoffset: -28; }
+    }
+    .dash-anim { stroke-dasharray: 8 6; animation: dashMove 1.1s linear infinite; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border,#24314b);
+      font-size: 12px;
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted-foreground,#94a3b8);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: var(--content,#0f172a);
+    }
+    tr:hover td { background: rgba(56,189,248,0.05); }
+    .code-box {
+      background: var(--content,#090f1d);
+      border: 1px solid var(--border,#25324c);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-x: auto;
+      white-space: pre;
+      color: var(--code-foreground,#dbeafe);
+    }
+    .hidden-panel { display: none !important; }
+    .scroll-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .activity-card {
+      background: var(--background,#0b1120);
+      border: 1px solid var(--border,#25324c);
+      border-radius: 10px;
+      padding: 12px;
+      transition: border-color 0.15s ease;
+    }
+    .activity-card:hover { border-color: rgba(56,189,248,0.55); }
+    .actor-btn.active-codex { background: rgba(244,114,182,0.22); border-color: #f472b6; color: var(--foreground,#ffffff); }
+    .actor-btn.active-claude-code { background: rgba(251,146,60,0.22) !important; border-color: #fb923c !important; }
+    .pill-dev-c { background: rgba(244,114,182,0.16); border-color: rgba(244,114,182,0.5); color: #f9a8d4; }
+    .role-card { border-width: 1px; border-style: solid; }
+    .scenario-btn.active-e2e { background: linear-gradient(90deg, rgba(167,139,250,0.3), rgba(56,189,248,0.3), rgba(34,197,94,0.3)); border-color: #a78bfa; color: #fff; font-weight: 700; }
+    .btn-e2e { background: linear-gradient(90deg, #7c3aed, #0284c7, #16a34a); color: #fff; border-color: transparent; font-weight: 700; }
+    .btn-e2e:hover { filter: brightness(1.1); }
+body{font-family:system-ui,sans-serif;background:radial-gradient(ellipse at top left,#182649,#090e1c 65%);min-height:100vh}
+main{max-width:1190px;margin:auto;padding:clamp(12px,3vw,34px)}
+header,nav,.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,4vw,38px);letter-spacing:-1.2px}h2{font-size:19px}
+small{color:#7dd3fc;font-weight:700;letter-spacing:1.6px}
+section{margin-top:18px;padding:16px}.diagram{overflow:auto}svg{width:100%;display:block;max-height:58vh;min-height:410px}
+button{font:inherit;cursor:pointer}button:focus-visible,.svg-node:focus-visible{outline:2px solid #7dd3fc}
+nav{justify-content:flex-start}#steps{display:flex;gap:5px;flex:1;min-width:160px}
+#steps button{flex:1;padding:8px 0;border:0;background:transparent}
+#steps button:after{content:'';display:block;height:5px;background:#334155;border-radius:8px}
+#steps .past:after{background:#377da7}#steps [aria-current=true]:after{background:#67e8f9}
+.detail{padding:16px;display:grid;grid-template-columns:1fr 1.2fr;gap:18px;align-items:center}
+.detail p{color:#cbd5e1}.detail small{font-size:11px}footer{margin-top:14px;font-size:12px}
+@media(max-width:640px){.detail{grid-template-columns:1fr;gap:6px}#steps{flex-basis:100%}section{padding:10px}}
+</style></head>
+<body><main><header><div><small>AGENT COLLAB &nbsp; / &nbsp; INTERACTIVE DEMO</small>
+<h1>One team, three coding agents</h1></div><span class="pill pill-info">Offline simulation · Fictional data</span></header>
+<p class="muted">Follow a library search feature from approval to review. Select a participant to jump to their part of the story.</p>
+<section class="surface-card"><nav aria-label="Simulation controls">
+<button id="restart" class="btn btn-e2e">Replay</button><button class="btn" id="prev">Previous</button>
+<button class="btn btn-primary" id="play">Pause</button><button class="btn" id="next">Next</button>
+<button class="btn mono" id="speed">1×</button><div id="steps"></div><span id="counter" class="mono"></span></nav>
+<div class="diagram">        <svg id="flow-svg" viewBox="0 0 1040 560" class="w-full h-auto block" style="min-width:760px" role="group" aria-label="Manager, orchestrator and three developers exchanging encrypted messages">
+          <defs>
+            <filter id="glow-active" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+            <filter id="glow-block" x="-25%" y="-25%" width="150%" height="150%">
+              <feGaussianBlur stdDeviation="5" result="blur" />
+              <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+            <marker id="arr-gov" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa" /></marker>
+            <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" /></marker>
+            <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#14b8a6" /></marker>
+            <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#22c55e" /></marker>
+            <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444" /></marker>
+          </defs>
+
+          
+          <rect x="16" y="14" width="1008" height="140" rx="14" fill="rgba(167,139,250,0.06)" stroke="rgba(167,139,250,0.34)" stroke-width="1.2" />
+          <text x="32" y="36" fill="#c4b5fd" font-size="12" font-weight="700" letter-spacing="0.8">LANE 1 · GOVERNANCE · MANAGER STARTS HERE</text>
+          <text x="1008" y="36" fill="#c4b5fd" font-size="12" font-weight="600" text-anchor="end">Roles and approvals</text>
+
+          <rect x="16" y="172" width="1008" height="182" rx="14" fill="rgba(56,189,248,0.05)" stroke="rgba(56,189,248,0.3)" stroke-width="1.2" />
+          <text x="32" y="192" fill="#7dd3fc" font-size="12" font-weight="700" letter-spacing="0.8">LANE 2 · COORDINATION · ENCRYPTED BUS · PACKAGE SYNC</text>
+          <text x="1008" y="192" fill="#5eead4" font-size="12" font-weight="600" text-anchor="end">Message routing</text>
+
+          <rect x="16" y="372" width="1008" height="174" rx="14" fill="rgba(34,197,94,0.05)" stroke="rgba(34,197,94,0.28)" stroke-width="1.2" />
+          <text x="32" y="392" fill="#86efac" font-size="12" font-weight="700" letter-spacing="0.8">LANE 3 · EXECUTION · 3 DEVELOPERS</text>
+          <text x="1008" y="392" fill="#86efac" font-size="12" font-weight="600" text-anchor="end">Three independent workstreams</text>
+
+          <g id="paths-layer">
+            
+            <path id="p-mgr-trust" class="flow-path" d="M 406 88 L 586 88" stroke="#a78bfa" marker-end="url(#arr-gov)" />
+            <path id="p-trust-mgr" class="flow-path" d="M 586 106 L 406 106" stroke="#a78bfa" stroke-dasharray="5 5" marker-end="url(#arr-gov)" />
+            <path id="p-mgr-orch" class="flow-path" d="M 176 138 L 176 206" stroke="#a78bfa" marker-end="url(#arr-gov)" />
+            <path id="p-mgr-redis" class="flow-path" d="M 356 138 C 380 176 436 176 462 204" stroke="#a78bfa" marker-end="url(#arr-gov)" />
+            <path id="p-trust-redis" class="flow-path" d="M 678 138 C 656 176 604 176 578 204" stroke="#a78bfa" marker-end="url(#arr-gov)" />
+            <path id="p-devc-trust" class="flow-path" d="M 990 410 C 1018 330 1018 180 956 120" stroke="#f9a8d4" stroke-dasharray="5 4" marker-end="url(#arr-gov)" />
+            
+            <path id="p-orch-redis" class="flow-path" d="M 308 248 L 382 248" stroke="#38bdf8" marker-end="url(#arr-blue)" />
+            <path id="p-redis-orch" class="flow-path" d="M 382 270 L 308 270" stroke="#22c55e" marker-end="url(#arr-green)" />
+            
+            <path id="p-redis-sync" class="flow-path" d="M 658 248 L 732 248" stroke="#14b8a6" marker-end="url(#arr-teal)" />
+            <path id="p-sync-redis" class="flow-path" d="M 732 270 L 658 270" stroke="#14b8a6" marker-end="url(#arr-teal)" />
+            <path id="p-sync-orch" class="flow-path" d="M 800 298 L 800 338 Q 800 344 792 344 L 184 344 Q 176 344 176 336 L 176 298" stroke="#14b8a6" stroke-dasharray="6 5" marker-end="url(#arr-teal)" />
+            
+            <path id="p-redis-deva" class="flow-path" d="M 430 314 C 400 366 230 362 196 412" stroke="#38bdf8" marker-end="url(#arr-blue)" />
+            <path id="p-deva-redis" class="flow-path" d="M 166 412 C 196 352 384 352 412 314" stroke="#22c55e" marker-end="url(#arr-green)" />
+            <path id="p-redis-devb" class="flow-path" d="M 508 314 L 508 412" stroke="#38bdf8" marker-end="url(#arr-blue)" />
+            <path id="p-devb-redis" class="flow-path" d="M 532 412 L 532 314" stroke="#22c55e" marker-end="url(#arr-green)" />
+            <path id="p-redis-devc" class="flow-path" d="M 610 314 C 640 366 810 362 844 412" stroke="#38bdf8" marker-end="url(#arr-blue)" />
+            <path id="p-devc-redis" class="flow-path" d="M 874 412 C 844 352 656 352 628 314" stroke="#22c55e" marker-end="url(#arr-green)" />
+            
+            <path id="p-sync-devc" class="flow-path" d="M 930 298 L 930 412" stroke="#14b8a6" stroke-dasharray="6 5" marker-end="url(#arr-teal)" />
+            <path id="p-devc-sync" class="flow-path" d="M 950 412 L 950 298" stroke="#14b8a6" stroke-dasharray="6 5" marker-end="url(#arr-teal)" />
+            <path id="p-sync-devb" class="flow-path" d="M 760 298 C 740 370 640 372 600 412" stroke="#14b8a6" stroke-dasharray="6 5" marker-end="url(#arr-teal)" />
+            <path id="p-devb-sync" class="flow-path" d="M 620 412 C 668 380 760 380 780 298" stroke="#14b8a6" stroke-dasharray="6 5" marker-end="url(#arr-teal)" />
+            <path id="p-sync-deva" class="flow-path" d="M 860 298 L 860 356 Q 860 362 852 362 L 272 362 Q 264 362 264 370 L 264 412" stroke="#14b8a6" stroke-dasharray="6 5" marker-end="url(#arr-teal)" />
+            
+            <path id="p-deva-devb" class="flow-path" d="M 330 452 L 370 452" stroke="#22c55e" marker-end="url(#arr-green)" />
+            <path id="p-devb-devc" class="flow-path" d="M 670 446 L 710 446" stroke="#22c55e" marker-end="url(#arr-green)" />
+            <path id="p-devc-devb" class="flow-path" d="M 710 464 L 670 464" stroke="#22c55e" marker-end="url(#arr-green)" />
+            
+            <path id="p-devc-deva" class="flow-path" d="M 860 498 C 860 548 180 548 180 498" stroke="#ef4444" stroke-dasharray="6 6" marker-end="url(#arr-red)" />
+          </g>
+
+          <rect x="448" y="64" width="96" height="20" rx="10" fill="#131b2e" stroke="rgba(167,139,250,0.45)" />
+          <text x="496" y="78" fill="#c4b5fd" font-size="12" font-weight="600" text-anchor="middle">sign &amp; pin</text>
+          <rect x="430" y="512" width="180" height="22" rx="11" fill="#1f1420" stroke="rgba(239,68,68,0.55)" stroke-dasharray="4 3" />
+          <text x="520" y="527" fill="#fca5a5" font-size="12" font-weight="700" text-anchor="middle"></text>
+
+          
+          <g id="node-manager" class="svg-node" data-node="manager">
+            <rect class="node-box" x="84" y="52" width="322" height="86" rx="12" fill="#1e1938" stroke="#a78bfa" stroke-width="2" />
+            <rect x="98" y="64" width="76" height="20" rx="6" fill="rgba(167,139,250,0.24)" />
+            <text x="136" y="78" fill="#ddd6fe" font-size="12" font-weight="700" text-anchor="middle">MANAGER</text>
+            <text x="392" y="78" fill="#86efac" font-size="12" font-weight="600" text-anchor="end">TEAM OWNER</text>
+            <text x="98" y="102" fill="#f8fafc" font-size="14" font-weight="700">Project owner</text>
+            <text x="98" y="122" fill="#cbd5e1" font-size="12" class="mono">Approves scope and release</text>
+          </g>
+          
+          <g id="node-trust" class="svg-node" data-node="trust">
+            <rect class="node-box" x="586" y="52" width="370" height="86" rx="12" fill="#1b1c36" stroke="#8b5cf6" stroke-width="2" />
+            <rect x="600" y="64" width="106" height="20" rx="6" fill="rgba(139,92,246,0.25)" />
+            <text x="653" y="78" fill="#ddd6fe" font-size="12" font-weight="700" text-anchor="middle">TRUST STORE</text>
+            <text x="942" y="78" fill="#fcd34d" font-size="12" font-weight="600" text-anchor="end">DEMO</text>
+            <text x="600" y="102" fill="#f8fafc" font-size="13" font-weight="700" class="mono">Approved participants</text>
+            <text x="600" y="122" fill="#cbd5e1" font-size="12" class="mono">Roles and assignments</text>
+          </g>
+          
+          <g id="node-orchestrator" class="svg-node" data-node="orchestrator">
+            <rect class="node-box" x="44" y="206" width="264" height="92" rx="12" fill="#11223a" stroke="#38bdf8" stroke-width="2" />
+            <rect x="58" y="218" width="108" height="20" rx="6" fill="rgba(56,189,248,0.22)" />
+            <text x="112" y="232" fill="#bae6fd" font-size="12" font-weight="700" text-anchor="middle">ORCHESTRATOR</text>
+            <text x="294" y="232" fill="#fdba74" font-size="12" font-weight="600" text-anchor="end">PLANNER</text>
+            <text x="58" y="258" fill="#f8fafc" font-size="13" font-weight="700">Team coordinator</text>
+            <text x="58" y="279" fill="#cbd5e1" font-size="12" class="mono">Assigns work and reviews results</text>
+          </g>
+          
+          <g id="node-redis" class="svg-node" data-node="redis">
+            <rect class="node-box" x="382" y="204" width="276" height="110" rx="14" fill="#172033" stroke="#60a5fa" stroke-width="2.2" />
+            <rect x="398" y="216" width="118" height="20" rx="6" fill="rgba(96,165,250,0.22)" />
+            <text x="457" y="230" fill="#dbeafe" font-size="12" font-weight="700" text-anchor="middle">REDIS 7 BUS</text>
+            <text x="642" y="230" fill="#86efac" font-size="12" font-weight="700" text-anchor="end">DEMO</text>
+            <text x="520" y="255" fill="#f8fafc" font-size="14" font-weight="700" text-anchor="middle">Message queue</text>
+            <text x="520" y="276" fill="#cbd5e1" font-size="12" text-anchor="middle" class="mono">Tasks, updates and receipts</text>
+            <text x="520" y="296" fill="#94a3b8" font-size="12" text-anchor="middle" class="mono">Simulated delivery</text>
+          </g>
+          
+          <g id="node-sync" class="svg-node" data-node="sync">
+            <rect class="node-box" x="732" y="206" width="264" height="92" rx="12" fill="#0f292c" stroke="#14b8a6" stroke-width="2" />
+            <rect x="746" y="218" width="140" height="20" rx="6" fill="rgba(20,184,166,0.24)" />
+            <text x="816" y="232" fill="#99f6e4" font-size="12" font-weight="700" text-anchor="middle">SYNC PACKAGE</text>
+            <text x="982" y="232" fill="#5eead4" font-size="12" font-weight="700" text-anchor="end">ALL AGENTS</text>
+            <text x="746" y="258" fill="#f8fafc" font-size="13" font-weight="700" class="mono">Inbox and outbox</text>
+            <text x="746" y="279" fill="#cbd5e1" font-size="12" class="mono">Local message delivery</text>
+          </g>
+          
+          <g id="node-deva" class="svg-node" data-node="deva">
+            <rect class="node-box" x="30" y="412" width="300" height="86" rx="12" fill="#132524" stroke="#22c55e" stroke-width="2" />
+            <rect x="44" y="424" width="100" height="20" rx="6" fill="rgba(34,197,94,0.22)" />
+            <text x="94" y="438" fill="#bbf7d0" font-size="12" font-weight="700" text-anchor="middle">DEVELOPER</text>
+            <text x="316" y="438" fill="#fcd34d" font-size="12" font-weight="600" text-anchor="end">DESIGN</text>
+            <text x="44" y="462" fill="#f8fafc" font-size="14" font-weight="700">Antigravity (Gemini)</text>
+            <text x="44" y="482" fill="#cbd5e1" font-size="12" class="mono">Interface and layout</text>
+          </g>
+          
+          <g id="node-devb" class="svg-node" data-node="devb">
+            <rect class="node-box" x="370" y="412" width="300" height="86" rx="12" fill="#2a1d12" stroke="#fb923c" stroke-width="2" />
+            <rect x="384" y="424" width="100" height="20" rx="6" fill="rgba(251,146,60,0.22)" />
+            <text x="434" y="438" fill="#fed7aa" font-size="12" font-weight="700" text-anchor="middle">DEVELOPER</text>
+            <text x="656" y="438" fill="#86efac" font-size="12" font-weight="600" text-anchor="end">FEATURE</text>
+            <text x="384" y="462" fill="#f8fafc" font-size="14" font-weight="700">Claude Code</text>
+            <text x="384" y="482" fill="#cbd5e1" font-size="12" class="mono">Search and filters</text>
+          </g>
+          
+          <g id="node-devc" class="svg-node" data-node="devc">
+            <rect class="node-box" x="710" y="412" width="300" height="86" rx="12" fill="#2a1424" stroke="#f472b6" stroke-width="2" />
+            <rect x="724" y="424" width="100" height="20" rx="6" fill="rgba(244,114,182,0.22)" />
+            <text x="774" y="438" fill="#fbcfe8" font-size="12" font-weight="700" text-anchor="middle">DEVELOPER</text>
+            <text x="996" y="438" fill="#86efac" font-size="12" font-weight="600" text-anchor="end">TESTS</text>
+            <text x="724" y="462" fill="#f8fafc" font-size="14" font-weight="700">Codex (OpenAI)</text>
+            <text x="724" y="482" fill="#cbd5e1" font-size="12" class="mono">Functional verification</text>
+          </g>
+
+          <g id="packet-group" style="display:none">
+            <circle id="packet-halo" cx="0" cy="0" r="14" fill="rgba(56,189,248,0.28)" />
+            <circle id="packet-core" cx="0" cy="0" r="7" fill="#38bdf8" stroke="#ffffff" stroke-width="2" />
+            <rect id="packet-tag-bg" x="0" y="0" width="140" height="24" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5" />
+            <text id="packet-tag-text" x="70" y="16" fill="#f8fafc" font-size="12" font-weight="700" text-anchor="middle">packet</text>
+          </g>
+</svg></div><div class="surface-sub detail"><div><small id="route"></small><h2 id="headline"></h2></div><p id="explain"></p></div></section>
+<footer class="muted">Example project · Library catalogue &nbsp; / &nbsp; All events run in this page. No services or accounts are connected.</footer>
+</main><script>
+const story=[
+['mgr-trust','Owner → Registry','Approve the team','The owner approves the participants and defines who can assign, build and review work.'],
+['mgr-orch','Owner → Coordinator','Define the feature','Readers should be able to filter books by genre and clear all filters in one click.'],
+['orch-redis','Coordinator → Queue','Divide the work','The coordinator creates three assignments for the interface, filtering logic and acceptance tests.'],
+['redis-sync','Queue → Sync','Deliver assignments','Each participant receives the relevant task in a local inbox.'],
+['sync-deva','Sync → Antigravity','Design the controls','Antigravity adds genre choices and a clear button to the catalogue toolbar.'],
+['redis-devb','Queue → Claude Code','Implement filtering','Claude Code connects the selected genres to the catalogue results.'],
+['devb-devc','Claude Code → Codex','Hand off for testing','The developer provides a sample catalogue and the expected results for each selection.'],
+['devc-devb','Codex → Claude Code','Report an issue','Clearing the filters restores the books but leaves the selected genre visible.'],
+['devb-devc','Claude Code → Codex','Verify the correction','The updated interface resets the selection and book list together. The regression test passes.'],
+['devc-redis','Codex → Queue','Record the result','Codex posts the successful test result for review.'],
+['redis-orch','Queue → Coordinator','Review the handoff','The coordinator checks the result against the original request. The feature is ready for owner review.']
+]
+const $=id=>document.getElementById(id), packet=$('packet-group'), nodes=[...document.querySelectorAll('.svg-node')]
+let index=0, running=!matchMedia('(prefers-reduced-motion: reduce)').matches, speed=1, elapsed=0, last=0, path, lengthPx
+const tabs=story.map((s,i)=>{const b=document.createElement('button');b.title=s[2];b.setAttribute('aria-label',s[2]);b.onclick=()=>show(i,false);$('steps').append(b);return b})
+function show(i,play){
+ index=(i+story.length)%story.length;elapsed=0;running=play
+ const [key,route,title,body]=story[index]
+ path=$('p-'+key);lengthPx=path.getTotalLength()
+ document.querySelectorAll('.flow-path').forEach(p=>{p.classList.toggle('is-lit',p===path);p.classList.toggle('is-dim',p!==path)})
+ nodes.forEach(n=>n.classList.toggle('is-active',key.split('-').includes(n.dataset.short)))
+ tabs.forEach((b,j)=>{b.classList.toggle('past',j<index);b.setAttribute('aria-current',String(index===j))})
+ $('headline').textContent=title;$('explain').textContent=body;$('route').textContent=route.toUpperCase()
+ $('counter').textContent=(index+1)+' / '+story.length;$('play').textContent=running?'Pause':'Play'
+ packet.style.display='';draw()
+}
+function draw(){const pt=path.getPointAtLength(lengthPx*Math.min(1,elapsed/3000));packet.setAttribute('transform','translate('+pt.x+' '+pt.y+')')}
+nodes.forEach(n=>{
+ const id=n.dataset.node, short=({manager:'mgr',orchestrator:'orch'})[id]||id;n.dataset.short=short
+ n.setAttribute('tabindex','0');n.setAttribute('role','button');n.setAttribute('aria-label','View '+n.textContent.trim().replace(/\s+/g,' '))
+ n.onclick=()=>show(story.findIndex(s=>s[0].split('-').includes(short)),false)
+ n.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();n.onclick()}}
+})
+$('play').onclick=()=>{if(!running&&elapsed>=5100)show(0,true);else running=!running;$('play').textContent=running?'Pause':'Play'}
+$('prev').onclick=()=>show(index-1,false);$('next').onclick=()=>show(index+1,false);$('restart').onclick=()=>show(0,true)
+$('speed').onclick=()=>{speed=speed===1?2:speed===2?0.5:1;$('speed').textContent=speed+'×'}
+function tick(now){if(running){elapsed+=Math.min(100,now-last)*speed;draw();if(elapsed>=5100){if(index===story.length-1){running=false;$('play').textContent='Play'}else show(index+1,true)}}last=now;requestAnimationFrame(tick)}
+$('packet-tag-bg').style.display='none';$('packet-tag-text').style.display='none'
+show(0,running);requestAnimationFrame(tick)
+</script></body></html>
